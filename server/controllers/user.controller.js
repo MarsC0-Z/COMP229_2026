@@ -1,8 +1,11 @@
 import User from "../models/user.model.js";
 import extend from "lodash/extend.js";
 import errorHandler from "./error.controller.js";
+// POST /api/users (sign up). Only these three fields are accepted, so nobody
+// can make themselves an admin by sending "role": "admin".
 const create = async (req, res) => {
-  const user = new User(req.body);
+  const { name, email, password } = req.body;
+  const user = new User({ name, email, password });
   try {
     await user.save();
     return res.status(200).json({
@@ -16,7 +19,7 @@ const create = async (req, res) => {
 };
 const list = async (req, res) => {
   try {
-    let users = await User.find().select("name email updated created");
+    let users = await User.find().select("name email role updated created");
     res.json(users);
   } catch (err) {
     return res.status(400).json({
@@ -47,7 +50,10 @@ const read = (req, res) => {
 const update = async (req, res) => {
   try {
     let user = req.profile;
-    user = extend(user, req.body);
+    const changes = { ...req.body };
+    // Only an admin may change roles.
+    if (!req.auth || req.auth.role !== "admin") delete changes.role;
+    user = extend(user, changes);
     user.updated = Date.now();
     await user.save();
     user.hashed_password = undefined;

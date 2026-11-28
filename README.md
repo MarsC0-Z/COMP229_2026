@@ -1,16 +1,41 @@
-# React + Vite
+# MyPortfolio – COMP229 Full Stack Portfolio (MERN)
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React (Vite) frontend in `client/`, Express + MongoDB backend in `server/`.
 
-Currently, two official plugins are available:
+## Setup
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+1. `npm install` (in this folder) and `cd client && npm install`
+2. Create `.env` in this folder:
 
-## React Compiler
+```
+PORT=3000
+MONGODB_URI=mongodb+srv://<user>:<password>@<cluster>.mongodb.net/Portfolio?retryWrites=true&w=majority
+JWT_SECRET=<any long random string>
+ADMIN_NAME=Portfolio Admin
+ADMIN_EMAIL=admin@portfolio.com
+ADMIN_PASSWORD=<admin password>
+```
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+3. `npm run seed` – creates the admin account (role `admin`) and starter projects/qualifications
+4. `cd client && npm run dev` – frontend on http://localhost:5173, API on http://localhost:3000
 
-## Expanding the ESLint configuration
+## Roles
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+- **Admin** (seeded account): create, edit and delete projects, qualifications and contact messages.
+- **User** (anyone who signs up): can view projects and qualifications and send a contact message.
+
+## API
+
+| Method | URL | Access |
+| --- | --- | --- |
+| POST | /auth/signin | public |
+| GET | /auth/signout | public |
+| POST | /api/users | public (sign up) |
+| GET, DELETE | /api/users | admin |
+| GET, PUT, DELETE | /api/users/:userId | owner or admin |
+| GET | /api/projects, /api/projects/:id | public |
+| POST, PUT, DELETE | /api/projects[/:id] | admin |
+| GET | /api/qualifications, /api/qualifications/:id | public |
+| POST, PUT, DELETE | /api/qualifications[/:id] | admin |
+| POST | /api/contacts | public (contact form) |
+| GET, PUT, DELETE | /api/contacts[/:id] | admin |

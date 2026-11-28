@@ -9,6 +9,10 @@ const ContactSchema = new mongoose.Schema({
     required: 'Email is required',
     match: [/.+\@.+\..+/, 'Please fill a valid email address'],
   },
+  // Optional extras sent by the contact form on the frontend.
+  phone: { type: String, trim: true },
+  message: { type: String, trim: true },
+  created: { type: Date, default: Date.now },
 });
 
 export default mongoose.model('Contact', ContactSchema);

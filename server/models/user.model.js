@@ -21,6 +21,12 @@ const UserSchema = new mongoose.Schema({
     type: Date,
     default: Date.now,
   },
+  // "user" can only read; "admin" can create, update and delete content.
+  role: {
+    type: String,
+    enum: ["user", "admin"],
+    default: "user",
+  },
   hashed_password: {
     type: String,
     required: "Password is required",

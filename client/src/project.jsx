@@ -1,39 +1,30 @@
+import { useState } from 'react';
+import { useAuth } from './auth/AuthContext.jsx';
+import useCollection from './useCollection.js';
+import ItemForm from './ItemForm.jsx';
+import formatDate from './formatDate.js';
 
-// Project content and matching CSS art classes are kept together for each card.
-const portfolioProjects = [
-	{
-		number: '01',
-		title: 'Personal portfolio',
-		type: 'WEB DESIGN · REACT',
-		description: 'A multi-page portfolio that brings coursework, skills, and contact information together in one responsive site.',
-		role: 'Role: design and front-end development.',
-		outcome: 'Outcome: a clear home for selected work and a working contact-form flow.',
-		art: 'project-art--portfolio',
-		mark: 'P/',
-	},
-	{
-		number: '02',
-		title: 'Interactive learning widgets',
-		type: 'JAVASCRIPT · UI',
-		description: 'Small browser exercises exploring counters, controlled inputs, checkboxes, and dropdown interactions.',
-		role: 'Role: component development and interaction logic.',
-		outcome: 'Outcome: focused examples for practicing state and form behavior.',
-		art: 'project-art--widgets',
-		mark: '{ }',
-	},
-	{
-		number: '03',
-		title: 'Data-connected app concept',
-		type: 'NODE.JS · MONGODB',
-		description: 'A learning project exploring how a web application can connect its interface to a document database.',
-		role: 'Role: technical exploration and setup.',
-		outcome: 'Outcome: a foundation for learning full-stack application patterns.',
-		art: 'project-art--data',
-		mark: '↗',
-	},
-];
+// The card art styles cycle through the three designs from the original page.
+const artStyles = ['project-art--portfolio', 'project-art--widgets', 'project-art--data'];
+const artMarks = ['P/', '{ }', '↗'];
 
 export default function Project() {
+	const { isAdmin } = useAuth();
+	const { items: projects, loading, error, create, update, remove } = useCollection('projects');
+	// null = no form open, 'new' = adding, otherwise the _id being edited.
+	const [editing, setEditing] = useState(null);
+	const [actionError, setActionError] = useState('');
+
+	async function handleDelete(project) {
+		if (!window.confirm(`Delete "${project.title}"?`)) return;
+		setActionError('');
+		try {
+			await remove(project._id);
+		} catch (err) {
+			setActionError(err.message);
+		}
+	}
+
 	return (
 		<main className="page-content detail-page">
 			<p className="eyebrow">Selected work · 2026</p>
@@ -41,24 +32,69 @@ export default function Project() {
 				<h1 className="page-title">Projects that turn<br /><span>practice into progress.</span></h1>
 				<p className="page-intro">A few experiments and coursework projects, each one a chance to learn by making.</p>
 			</div>
+
+			{isAdmin && (
+				<div className="admin-bar">
+					<span>Admin · you can add, edit and delete projects</span>
+					{editing !== 'new' && (
+						<button className="button button-primary" type="button" onClick={() => setEditing('new')}>
+							Add project <span aria-hidden="true">+</span>
+						</button>
+					)}
+				</div>
+			)}
+			{isAdmin && editing === 'new' && (
+				<ItemForm
+					submitLabel="Add project"
+					onSubmit={async (item) => { await create(item); setEditing(null); }}
+					onCancel={() => setEditing(null)}
+				/>
+			)}
+
+			{loading && <p className="status-message">Loading projects…</p>}
+			{error && <p className="form-error" role="alert">Could not load projects: {error}</p>}
+			{actionError && <p className="form-error" role="alert">{actionError}</p>}
+			{!loading && !error && projects.length === 0 && (
+				<p className="status-message">No projects yet.</p>
+			)}
+
 			<div className="project-grid">
-				{portfolioProjects.map((project) => (
-					<article className="project-card" key={project.number}>
-						<div className={`project-art ${project.art}`} aria-hidden="true">
+				{projects.map((project, index) => (
+					<article className="project-card" key={project._id}>
+						<div className={`project-art ${artStyles[index % 3]}`} aria-hidden="true">
 							<span className="project-art-grid" />
-							<span className="project-art-mark">{project.mark}</span>
-							<span className="project-number">{project.number}</span>
+							<span className="project-art-mark">{artMarks[index % 3]}</span>
+							<span className="project-number">{String(index + 1).padStart(2, '0')}</span>
 						</div>
 						<div className="project-card-body">
-							<p className="eyebrow">{project.type}</p>
-							<h2>{project.title}</h2>
-							<p>{project.description}</p>
-							<div className="project-meta"><span>{project.role}</span><span>{project.outcome}</span></div>
+							{editing === project._id ? (
+								<ItemForm
+									initial={project}
+									submitLabel="Save changes"
+									onSubmit={async (changes) => { await update(project._id, changes); setEditing(null); }}
+									onCancel={() => setEditing(null)}
+								/>
+							) : (
+								<>
+									<p className="eyebrow">Completed · {formatDate(project.completion)}</p>
+									<h2>{project.title}</h2>
+									<p>{project.description}</p>
+									<div className="project-meta">
+										<span>By {[project.firstname, project.lastname].filter(Boolean).join(' ') || '—'}</span>
+										{project.email && <span>{project.email}</span>}
+									</div>
+									{isAdmin && (
+										<div className="item-actions">
+											<button className="button button-secondary" type="button" onClick={() => setEditing(project._id)}>Edit</button>
+											<button className="button button-danger" type="button" onClick={() => handleDelete(project)}>Delete</button>
+										</div>
+									)}
+								</>
+							)}
 						</div>
 					</article>
 				))}
 			</div>
-			<p className="helper-note">Project descriptions are starter copy. Update them with your exact role, tools, and outcomes before submitting.</p>
 		</main>
 	);
 };

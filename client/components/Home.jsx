@@ -11,7 +11,7 @@ export default function Home() {
         <div className="home-page">
             {submission && (
                 <div className="submission-notice" role="status">
-                    Thanks, {submission.firstName}. Your message has been captured on this page.
+                    Thanks, {submission.firstName}. Your message has been sent.
                 </div>
             )}
             <section className="home-hero page-content">
